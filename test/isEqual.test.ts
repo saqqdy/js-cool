@@ -120,6 +120,54 @@ describe('isEqual', () => {
 		})
 	})
 
+	describe('Map and Set', () => {
+		it('should compare Map contents deeply', () => {
+			expect(isEqual(new Map([['a', 1]]), new Map())).toBeFalsy()
+			expect(isEqual(new Map([['a', 1]]), new Map([['a', 2]]))).toBeFalsy()
+			expect(isEqual(new Map([['a', 1]]), new Map([['b', 1]]))).toBeFalsy()
+			expect(
+				isEqual(
+					new Map([
+						['a', { x: 1 }],
+						['b', [2, 3]],
+					]),
+					new Map([
+						['b', [2, 3]],
+						['a', { x: 1 }],
+					])
+				)
+			).toBeTruthy()
+			expect(isEqual(new Map([[{ k: 1 }, 'v']]), new Map([[{ k: 1 }, 'v']]))).toBeTruthy()
+			expect(isEqual(new Map([[{ k: 1 }, 'v']]), new Map([[{ k: 2 }, 'v']]))).toBeFalsy()
+			expect(isEqual(new Map([[Number.NaN, 1]]), new Map([[Number.NaN, 1]]))).toBeTruthy()
+			expect(isEqual(new Map([['a', 0]]), new Map([['a', -0]]))).toBeFalsy()
+		})
+
+		it('should compare Set contents deeply', () => {
+			expect(isEqual(new Set([1]), new Set([2]))).toBeFalsy()
+			expect(isEqual(new Set([1]), new Set())).toBeFalsy()
+			expect(isEqual(new Set([1, 2]), new Set([2, 1]))).toBeTruthy()
+			expect(isEqual(new Set([{ a: 1 }, { b: 2 }]), new Set([{ b: 2 }, { a: 1 }]))).toBeTruthy()
+			expect(isEqual(new Set([{ a: 1 }]), new Set([{ a: 2 }]))).toBeFalsy()
+			expect(isEqual(new Set([Number.NaN]), new Set([Number.NaN]))).toBeTruthy()
+			expect(isEqual(new Set([{ a: 0 }]), new Set([{ a: -0 }]))).toBeFalsy()
+		})
+
+		it('should handle circular references in Map and Set', () => {
+			const m1 = new Map<string, any>()
+			m1.set('self', m1)
+			const m2 = new Map<string, any>()
+			m2.set('self', m2)
+			expect(isEqual(m1, m2)).toBeTruthy()
+
+			const s1 = new Set<any>()
+			s1.add(s1)
+			const s2 = new Set<any>()
+			s2.add(s2)
+			expect(isEqual(s1, s2)).toBeTruthy()
+		})
+	})
+
 	describe('special cases', () => {
 		it('should handle String objects', () => {
 			// eslint-disable-next-line unicorn/new-for-builtins, no-new-wrappers

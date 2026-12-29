@@ -17,9 +17,11 @@
  * @since 2.0.0
  * @returns - 'up', 'down', or null (if no previous scroll or at top)
  */
-let lastScrollY = window.scrollY
+let lastScrollY = typeof window !== 'undefined' ? window.scrollY : 0
 
 function getDirection(): 'up' | 'down' | null {
+	if (typeof window === 'undefined') return null
+
 	const currentScrollY = window.scrollY
 
 	if (currentScrollY === lastScrollY) return null
@@ -44,9 +46,11 @@ function getDirection(): 'up' | 'down' | null {
  * ```
  */
 function createDirectionTracker(): () => 'up' | 'down' | null {
-	let lastScrollY = window.scrollY
+	let lastScrollY = typeof window !== 'undefined' ? window.scrollY : 0
 
 	return () => {
+		if (typeof window === 'undefined') return null
+
 		const currentScrollY = window.scrollY
 
 		if (currentScrollY === lastScrollY) return null
