@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDirectionTracker } from '../src/scroll/getDirection'
+import { createDirectionTracker, getDirection } from '../src/scroll/getDirection'
 import getPosition from '../src/scroll/getPosition'
 import getProgress from '../src/scroll/getProgress'
 import scrollUtils from '../src/scroll/index'
@@ -158,6 +158,18 @@ describe('scroll utilities', () => {
 			// No change
 			vi.stubGlobal('scrollY', 150)
 			expect(tracker()).toBeNull()
+		})
+
+		it('should return null safely when window is undefined (SSR/Node)', () => {
+			const originalWindow = globalThis.window
+			vi.stubGlobal('window', undefined)
+			try {
+				const tracker = createDirectionTracker()
+				expect(tracker()).toBeNull()
+				expect(getDirection()).toBeNull()
+			} finally {
+				vi.stubGlobal('window', originalWindow)
+			}
 		})
 	})
 

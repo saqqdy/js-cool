@@ -29,10 +29,14 @@ const JSONToCSV = (arr: any[], columns: any[], delimiter = ','): string =>
 	[
 		columns.join(delimiter),
 		...arr.map(obj =>
-			columns.reduce(
-				(acc, key) => `${acc}${!acc.length ? '' : delimiter}"${!obj[key] ? '' : obj[key]}"`,
-				''
-			)
+			columns
+				.map(key => {
+					const val = obj[key]
+					const str = val == null ? '' : String(val).replace(/"/g, '""')
+
+					return `"${str}"`
+				})
+				.join(delimiter)
 		),
 	].join('\n')
 

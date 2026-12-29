@@ -78,35 +78,107 @@ const eq = function (a: any, b: any, aMap: Map<any, any>, bMap: Map<any, any>): 
 	aMap.set(a, b)
 	bMap.set(b, a)
 
-	// Recursively compare objects and arrays
-	if (areArrays) {
-		// Compare array lengths first
-		const length = a.length
-		if (length !== b.length) return false
+	try {
+		// Recursively compare collections, arrays, and objects
+		if (areArrays) {
+			// Compare array lengths first
+			const length = a.length
+			if (length !== b.length) return false
 
-		// Deep compare contents
-		for (let i = 0; i < length; i++) {
-			if (!eq(a[i], b[i], aMap, bMap)) return false
+			// Deep compare contents
+			for (let i = 0; i < length; i++) {
+				if (!eq(a[i], b[i], aMap, bMap)) return false
+			}
+		} else if (className === '[object Map]') {
+			if (a.size !== b.size) return false
+
+			const bEntries = Array.from(b.entries()) as [any, any][]
+			const matched = Array.from({ length: bEntries.length }, () => false)
+			const bKeyIndex = new Map<any, number>()
+			for (let i = 0; i < bEntries.length; i++) {
+				bKeyIndex.set(bEntries[i][0], i)
+			}
+
+			for (const [kA, vA] of a.entries()) {
+				const directIdx = bKeyIndex.get(kA)
+				if (
+					directIdx !== undefined &&
+					!matched[directIdx] &&
+					eq(kA, bEntries[directIdx][0], aMap, bMap) &&
+					eq(vA, bEntries[directIdx][1], aMap, bMap)
+				) {
+					matched[directIdx] = true
+					continue
+				}
+
+				let found = false
+				for (let j = 0; j < bEntries.length; j++) {
+					if (matched[j]) continue
+					if (
+						eq(kA, bEntries[j][0], aMap, bMap) &&
+						eq(vA, bEntries[j][1], aMap, bMap)
+					) {
+						matched[j] = true
+						found = true
+						break
+					}
+				}
+
+				if (!found) return false
+			}
+		} else if (className === '[object Set]') {
+			if (a.size !== b.size) return false
+
+			const bValues = Array.from(b.values()) as any[]
+			const matched = Array.from({ length: bValues.length }, () => false)
+			const bValIndex = new Map<any, number>()
+			for (let i = 0; i < bValues.length; i++) {
+				bValIndex.set(bValues[i], i)
+			}
+
+			for (const vA of a.values()) {
+				const directIdx = bValIndex.get(vA)
+				if (
+					directIdx !== undefined &&
+					!matched[directIdx] &&
+					eq(vA, bValues[directIdx], aMap, bMap)
+				) {
+					matched[directIdx] = true
+					continue
+				}
+
+				let found = false
+				for (let j = 0; j < bValues.length; j++) {
+					if (matched[j]) continue
+					if (eq(vA, bValues[j], aMap, bMap)) {
+						matched[j] = true
+						found = true
+						break
+					}
+				}
+
+				if (!found) return false
+			}
+		} else {
+			// Deep compare objects
+			const keys = Object.keys(a)
+
+			// Ensure same number of properties
+			if (Object.keys(b).length !== keys.length) return false
+
+			// Compare each property
+			for (let i = 0; i < keys.length; i++) {
+				const key = keys[i]
+				if (!(key in b && eq(a[key], b[key], aMap, bMap))) return false
+			}
 		}
-	} else {
-		// Deep compare objects
-		const keys = Object.keys(a)
 
-		// Ensure same number of properties
-		if (Object.keys(b).length !== keys.length) return false
-
-		// Compare each property
-		for (let i = 0; i < keys.length; i++) {
-			const key = keys[i]
-			if (!(key in b && eq(a[key], b[key], aMap, bMap))) return false
-		}
+		return true
+	} finally {
+		// Clean up after comparison
+		aMap.delete(a)
+		bMap.delete(b)
 	}
-
-	// Clean up after comparison
-	aMap.delete(a)
-	bMap.delete(b)
-
-	return true
 }
 
 /**
